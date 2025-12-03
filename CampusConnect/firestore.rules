@@ -1,0 +1,137 @@
+/**
+ * @fileoverview Firestore Security Rules for CampusConnect.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for most data,
+ * with elevated privileges for 'faculty' and 'admin' roles. List operations
+ * are permitted for authenticated users on most collections, with specific
+ * document access controlled by more granular 'get' rules. This prevents
+ * rules from making disallowed cross-document reads during list queries.
+ *
+ * Data Structure:
+ * - User profiles are in `/users/{userId}`.
+ * - Admin roles are in `/roles_admin/{userId}`.
+ */
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Check if a user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Check if the user is the owner of a document based on a userId field
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Check if the user is an admin by checking for a document in the roles_admin collection.
+    // This function is safe for get/write rules but not for list rules.
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+    
+    // Check if the user has the 'faculty' role stored in their user document.
+    // This function is safe for get/write rules but not for list rules.
+    function isFaculty() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty';
+    }
+
+    // Check if the user has the 'student' role.
+    function isStudent() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
+    }
+
+    // USER PROFILES
+    match /users/{userId} {
+      // Any signed-in user can list users to populate UI elements.
+      allow list: if isSignedIn();
+      // Only the owner or an admin can get or write a user document.
+      allow get, write: if isOwner(userId) || isAdmin();
+    }
+    
+    // ADMIN ROLES
+    match /roles_admin/{userId} {
+      // Only admins can read or write admin role documents.
+      allow read, write: if isAdmin();
+      // A user can create their own initial admin role document.
+      allow create: if isOwner(userId);
+    }
+
+    // STUDY MATERIALS
+    match /studyMaterials/{materialId} {
+      // Any signed-in user can read study materials.
+      allow read: if isSignedIn();
+      // Only faculty or admins can manage study materials.
+      allow create, update, delete: if isFaculty() || isAdmin();
+    }
+
+    // MARKS
+    match /marks/{markId} {
+      // Students can get their own marks. Faculty and admins can get any mark.
+      allow get: if isOwner(resource.data.studentId) || isFaculty() || isAdmin();
+      // Any signed-in user can query the marks collection. Client-side logic will filter.
+      allow list: if isSignedIn();
+      // Only faculty or admins can manage marks.
+      allow create, update, delete: if isFaculty() || isAdmin();
+    }
+
+    // LEAVE REQUESTS
+    match /leaveRequests/{requestId} {
+      // Students can get their own requests. Faculty/admins can get any.
+      allow get: if isOwner(resource.data.studentId) || isFaculty() || isAdmin();
+      // Any signed-in user can query. Client-side logic will filter.
+      allow list: if isSignedIn();
+      // Students can create requests.
+      allow create: if isStudent();
+      // Faculty/admins can update (approve/reject).
+      allow update: if isFaculty() || isAdmin();
+      // Only admins can delete.
+      allow delete: if isAdmin();
+    }
+
+    // TIMETABLES
+    match /timetables/{timetableId} {
+        // Any signed-in user can read timetables.
+        allow read: if isSignedIn();
+        // Only faculty or admins can manage timetables.
+        allow create, update, delete: if isFaculty() || isAdmin();
+    }
+
+    // ATTENDANCE
+    match /attendance/{attendanceId} {
+        // Students can get their own attendance. Faculty/admins can get any.
+        allow get: if isOwner(resource.data.studentId) || isFaculty() || isAdmin();
+        // Any signed-in user can query. Client-side logic will filter.
+        allow list: if isSignedIn();
+        // Only faculty or admins can manage attendance.
+        allow create, update, delete: if isFaculty() || isAdmin();
+    }
+
+    // FEEDBACK
+    match /feedback/{feedbackId} {
+      // Any signed-in user can submit feedback.
+      allow create: if isSignedIn();
+      // Only admins can read or manage feedback submissions.
+      allow read, update, delete: if isAdmin();
+    }
+    
+    // NOTICES
+    match /notices/{noticeId} {
+        // Any signed-in user can read notices.
+        allow read: if isSignedIn();
+        // Only faculty or admins can manage notices.
+        allow create, update, delete: if isFaculty() || isAdmin();
+    }
+
+    // EVENTS
+    match /events/{eventId} {
+        // Any signed-in user can read events.
+        allow read: if isSignedIn();
+        // Only faculty or admins can manage events.
+        allow create, update, delete: if isFaculty() || isAdmin();
+    }
+  }
+}

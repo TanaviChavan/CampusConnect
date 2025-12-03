@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the CampusConnect application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (e.g., admin, faculty, student).",
+          "enum": [
+            "admin",
+            "faculty",
+            "student"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "role"
+      ]
+    },
+    "AdminRole": {
+        "title": "Admin Role",
+        "type": "object",
+        "description": "A document indicating admin privileges for a user.",
+        "properties": {
+            "isAdmin": { "type": "boolean", "description": "Should always be true." }
+        },
+        "required": ["isAdmin"]
+    },
+    "StudyMaterial": {
+      "title": "Study Material",
+      "type": "object",
+      "description": "Represents a study material file uploaded by a faculty member.",
+      "properties": {
+        "id": { "type": "string" },
+        "fileName": { "type": "string" },
+        "subjectCode": { "type": "string" },
+        "uploadedBy": { "type": "string", "description": "UID of the faculty who uploaded it." },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "fileUrl": { "type": "string", "format": "uri" }
+      },
+      "required": ["fileName", "subjectCode", "uploadedBy", "uploadedAt", "fileUrl"]
+    },
+    "Mark": {
+        "title": "Mark",
+        "type": "object",
+        "description": "Represents marks assigned to a student for a subject.",
+        "properties": {
+            "id": { "type": "string" },
+            "studentId": { "type": "string" },
+            "subjectCode": { "type": "string" },
+            "marks": { "type": "number" },
+            "assignedBy": { "type": "string", "description": "UID of the faculty." },
+            "assignedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["studentId", "subjectCode", "marks", "assignedBy"]
+    },
+    "LeaveRequest": {
+        "title": "Leave Request",
+        "type": "object",
+        "description": "A leave request submitted by a student.",
+        "properties": {
+            "id": { "type": "string" },
+            "studentId": { "type": "string" },
+            "studentName": { "type": "string" },
+            "class": { "type": "string" },
+            "date": { "type": "string", "format": "date" },
+            "reason": { "type": "string" },
+            "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] }
+        },
+        "required": ["studentId", "studentName", "date", "reason", "status"]
+    },
+    "Timetable": {
+        "title": "Timetable",
+        "type": "object",
+        "description": "Represents the class schedule for a specific class or faculty.",
+        "properties": {
+            "id": { "type": "string" },
+            "facultyId": { "type": "string" },
+            "schedule": { "type": "object" }
+        },
+        "required": ["facultyId", "schedule"]
+    },
+    "Attendance": {
+        "title": "Attendance",
+        "type": "object",
+        "description": "Represents attendance for a student in a specific subject.",
+        "properties": {
+            "id": { "type": "string" },
+            "studentId": { "type": "string" },
+            "subjectCode": { "type": "string" },
+            "totalClasses": { "type": "number" },
+            "attendedClasses": { "type": "number" }
+        },
+        "required": ["studentId", "subjectCode", "totalClasses", "attendedClasses"]
+    },
+    "Feedback": {
+        "title": "Feedback",
+        "type": "object",
+        "description": "Feedback submitted by a user.",
+        "properties": {
+            "id": { "type": "string" },
+            "userId": { "type": "string", "description": "UID of the user who submitted feedback." },
+            "category": { "type": "string" },
+            "subject": { "type": "string" },
+            "message": { "type": "string" },
+            "submittedAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["userId", "category", "subject", "message", "submittedAt"]
+    },
+    "Notice": {
+        "title": "Notice",
+        "type": "object",
+        "description": "Represents a notice posted on the notice board.",
+        "properties": {
+            "id": { "type": "string" },
+            "title": { "type": "string" },
+            "category": { "type": "string" },
+            "postedAt": { "type": "string", "format": "date-time" },
+            "postedBy": { "type": "string", "description": "UID of the user who posted it." }
+        },
+        "required": ["title", "category", "postedAt", "postedBy"]
+    },
+    "UpcomingEvent": {
+        "title": "Upcoming Event",
+        "type": "object",
+        "description": "Represents an upcoming event on campus.",
+        "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string" },
+            "date": { "type": "string", "format": "date" },
+            "location": { "type": "string" },
+            "postedBy": { "type": "string", "description": "UID of the user who posted it." }
+        },
+        "required": ["name", "date", "location", "postedBy"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/User"
+          },
+          "description": "Stores user profiles. 'userId' corresponds to the Firebase Auth UID."
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/AdminRole"
+          },
+          "description": "Documents in this collection indicate admin privileges for the user. Existence implies admin role."
+        }
+      },
+      { "path": "/studyMaterials/{materialId}", "definition": { "schema": {"$ref": "#/entities/StudyMaterial"}, "description": "Study materials uploaded by faculty." }},
+      { "path": "/marks/{markId}", "definition": { "schema": {"$ref": "#/entities/Mark"}, "description": "Student marks for subjects." }},
+      { "path": "/leaveRequests/{requestId}", "definition": { "schema": {"$ref": "#/entities/LeaveRequest"}, "description": "Student leave requests." }},
+      { "path": "/timetables/{timetableId}", "definition": { "schema": {"$ref": "#/entities/Timetable"}, "description": "Class and faculty timetables." }},
+      { "path": "/attendance/{attendanceId}", "definition": { "schema": {"$ref": "#/entities/Attendance"}, "description": "Student attendance records." }},
+      { "path": "/feedback/{feedbackId}", "definition": { "schema": {"$ref": "#/entities/Feedback"}, "description": "User submitted feedback." }},
+      { "path": "/notices/{noticeId}", "definition": { "schema": {"$ref": "#/entities/Notice"}, "description": "Campus notices." }},
+      { "path": "/events/{eventId}", "definition": { "schema": {"$ref": "#/entities/UpcomingEvent"}, "description": "Upcoming campus events." }}
+    ]
+  }
+}
